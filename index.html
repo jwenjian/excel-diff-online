@@ -285,17 +285,40 @@
                     readExcelFile(file2)
                 ]);
 
-                // Find common sheets
+                // Find common sheets and report sheet differences
                 const commonSheets = data1.sheetNames.filter(name => data2.sheetNames.includes(name));
+                const file1OnlySheets = data1.sheetNames.filter(name => !data2.sheetNames.includes(name));
+                const file2OnlySheets = data2.sheetNames.filter(name => !data1.sheetNames.includes(name));
+                
+                // Report sheet differences
+                let sheetDiffMessage = '';
+                if (file1OnlySheets.length > 0 || file2OnlySheets.length > 0) {
+                    sheetDiffMessage += '<div style="background-color: #fff3cd; border: 1px solid #ffeaa7; padding: 15px; margin: 10px 0; border-radius: 5px;">';
+                    sheetDiffMessage += '<h4 style="margin-top: 0;">Sheet Structure Differences:</h4>';
+                    sheetDiffMessage += `<p><strong>First file sheets:</strong> ${data1.sheetNames.join(', ')}</p>`;
+                    sheetDiffMessage += `<p><strong>Second file sheets:</strong> ${data2.sheetNames.join(', ')}</p>`;
+                    if (file1OnlySheets.length > 0) {
+                        sheetDiffMessage += `<p><strong>Sheets only in first file:</strong> ${file1OnlySheets.join(', ')}</p>`;
+                    }
+                    if (file2OnlySheets.length > 0) {
+                        sheetDiffMessage += `<p><strong>Sheets only in second file:</strong> ${file2OnlySheets.join(', ')}</p>`;
+                    }
+                    sheetDiffMessage += '</div>';
+                }
+                
                 if (commonSheets.length === 0) {
-                    errorDiv.textContent = 'No common sheets found between the two files.';
+                    errorDiv.innerHTML = sheetDiffMessage + 'No common sheets found between the two files.';
                     comparisonsDiv.innerHTML = '';
                     document.getElementById('diffSummary').innerHTML = '';
                     return;
+                } else if (sheetDiffMessage) {
+                    // Show sheet differences at the top
+                    comparisonsDiv.innerHTML = sheetDiffMessage;
+                } else {
+                    comparisonsDiv.innerHTML = '';
                 }
 
                 const sheetDiffs = {};
-                comparisonsDiv.innerHTML = '';
                 commonSheets.forEach(sheetName => {
                     const sheetData1 = data1.sheets[sheetName];
                     const sheetData2 = data2.sheets[sheetName];
