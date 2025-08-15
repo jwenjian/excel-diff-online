@@ -53,6 +53,7 @@
         .side-by-side {
             display: flex;
             gap: 20px;
+            margin-bottom: 30px;
         }
         .table-container {
             flex: 1;
@@ -83,6 +84,9 @@
             font-weight: bold;
             text-align: center;
         }
+        .sheet-section {
+            margin-bottom: 40px;
+        }
     </style>
 </head>
 <body>
@@ -97,16 +101,7 @@
             <input type="file" id="file2" accept=".xlsx, .xls">
         </div>
         <div id="error" class="error"></div>
-        <div class="side-by-side">
-            <div class="table-container">
-                <h2>First File</h2>
-                <table id="table1"></table>
-            </div>
-            <div class="table-container">
-                <h2>Second File</h2>
-                <table id="table2"></table>
-            </div>
-        </div>
+        <div id="sheetComparisons"></div>
         <div class="diff-list">
             <h3>Differences Summary</h3>
             <div id="diffSummary"></div>
@@ -120,10 +115,12 @@
                 reader.onload = function(e) {
                     const data = new Uint8Array(e.target.result);
                     const workbook = XLSX.read(data, { type: 'array' });
-                    const firstSheet = workbook.SheetNames[0];
-                    const worksheet = workbook.Sheets[firstSheet];
-                    const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
-                    resolve(jsonData);
+                    const sheets = {};
+                    workbook.SheetNames.forEach(sheetName => {
+                        const worksheet = workbook.Sheets[sheetName];
+                        sheets[sheetName] = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                    });
+                    resolve({ sheetNames: workbook.SheetNames, sheets });
                 };
                 reader.onerror = reject;
                 reader.readAsArrayBuffer(file);
@@ -192,7 +189,7 @@
                 row.appendChild(rowNumCell);
 
                 for (let j = 0; j < maxCols; j++) {
-                    const cell = document.createElement(i === 0 && !isFirstTable ? 'th' : 'td');
+                    const cell = document.createElement('td');
                     const val = data[i] && data[i][j] !== undefined ? data[i][j] : '';
                     cell.textContent = val;
 
@@ -213,50 +210,71 @@
             }
         }
 
-        function renderDiffSummary(diff) {
+        function renderDiffSummary(sheetDiffs) {
             const summaryDiv = document.getElementById('diffSummary');
             summaryDiv.innerHTML = '';
-            const ul = document.createElement('ul');
+            
+            let hasDiffs = false;
+            Object.keys(sheetDiffs).forEach(sheetName => {
+                const { diff } = sheetDiffs[sheetName];
+                if (diff.added.length > 0 || diff.removed.length > 0 || diff.changed.length > 0) {
+                    hasDiffs = true;
+                }
+            });
 
-            if (diff.added.length === 0 && diff.removed.length === 0 && diff.changed.length === 0) {
-                const li = document.createElement('li');
-                li.textContent = 'No differences found.';
-                ul.appendChild(li);
-                summaryDiv.appendChild(ul);
+            if (!hasDiffs) {
+                const p = document.createElement('p');
+                p.textContent = 'No differences found in any sheets.';
+                summaryDiv.appendChild(p);
                 return;
             }
 
-            diff.added.forEach(([row, col, val]) => {
-                const li = document.createElement('li');
-                li.classList.add('diff-added');
-                li.textContent = `Added at ${colNumberToLetter(col)}${row + 1}: ${val}`;
-                ul.appendChild(li);
-            });
+            Object.keys(sheetDiffs).forEach(sheetName => {
+                const { diff } = sheetDiffs[sheetName];
+                if (diff.added.length === 0 && diff.removed.length === 0 && diff.changed.length === 0) {
+                    return;
+                }
 
-            diff.removed.forEach(([row, col, val]) => {
-                const li = document.createElement('li');
-                li.classList.add('diff-removed');
-                li.textContent = `Removed at ${colNumberToLetter(col)}${row + 1}: ${val}`;
-                ul.appendChild(li);
-            });
+                const h4 = document.createElement('h4');
+                h4.textContent = `Sheet: ${sheetName}`;
+                summaryDiv.appendChild(h4);
+                const ul = document.createElement('ul');
 
-            diff.changed.forEach(([row, col, val1, val2]) => {
-                const li = document.createElement('li');
-                li.classList.add('diff-changed');
-                li.textContent = `Changed at ${colNumberToLetter(col)}${row + 1}: from "${val1}" to "${val2}"`;
-                ul.appendChild(li);
-            });
+                diff.added.forEach(([row, col, val]) => {
+                    const li = document.createElement('li');
+                    li.classList.add('diff-added');
+                    li.textContent = `Added at ${colNumberToLetter(col)}${row + 1}: ${val}`;
+                    ul.appendChild(li);
+                });
 
-            summaryDiv.appendChild(ul);
+                diff.removed.forEach(([row, col, val]) => {
+                    const li = document.createElement('li');
+                    li.classList.add('diff-removed');
+                    li.textContent = `Removed at ${colNumberToLetter(col)}${row + 1}: ${val}`;
+                    ul.appendChild(li);
+                });
+
+                diff.changed.forEach(([row, col, val1, val2]) => {
+                    const li = document.createElement('li');
+                    li.classList.add('diff-changed');
+                    li.textContent = `Changed at ${colNumberToLetter(col)}${row + 1}: from "${val1}" to "${val2}"`;
+                    ul.appendChild(li);
+                });
+
+                summaryDiv.appendChild(ul);
+            });
         }
 
         async function handleFileUpload() {
             const file1 = document.getElementById('file1').files[0];
             const file2 = document.getElementById('file2').files[0];
             const errorDiv = document.getElementById('error');
+            const comparisonsDiv = document.getElementById('sheetComparisons');
 
             if (!file1 || !file2) {
                 errorDiv.textContent = 'Please upload both Excel files.';
+                comparisonsDiv.innerHTML = '';
+                document.getElementById('diffSummary').innerHTML = '';
                 return;
             }
 
@@ -267,12 +285,68 @@
                     readExcelFile(file2)
                 ]);
 
-                const { diff, maxRows, maxCols } = compareArrays(data1, data2);
-                renderTable('table1', data1, diff, maxRows, maxCols, true);
-                renderTable('table2', data2, diff, maxRows, maxCols, false);
-                renderDiffSummary(diff);
+                // Find common sheets
+                const commonSheets = data1.sheetNames.filter(name => data2.sheetNames.includes(name));
+                if (commonSheets.length === 0) {
+                    errorDiv.textContent = 'No common sheets found between the two files.';
+                    comparisonsDiv.innerHTML = '';
+                    document.getElementById('diffSummary').innerHTML = '';
+                    return;
+                }
+
+                const sheetDiffs = {};
+                comparisonsDiv.innerHTML = '';
+                commonSheets.forEach(sheetName => {
+                    const sheetData1 = data1.sheets[sheetName];
+                    const sheetData2 = data2.sheets[sheetName];
+                    const { diff, maxRows, maxCols } = compareArrays(sheetData1, sheetData2);
+                    sheetDiffs[sheetName] = { diff, maxRows, maxCols };
+
+                    // Create section for this sheet
+                    const section = document.createElement('div');
+                    section.classList.add('sheet-section');
+                    const h3 = document.createElement('h3');
+                    h3.textContent = `Sheet: ${sheetName}`;
+                    section.appendChild(h3);
+
+                    const sideBySide = document.createElement('div');
+                    sideBySide.classList.add('side-by-side');
+
+                    // First file table
+                    const table1Container = document.createElement('div');
+                    table1Container.classList.add('table-container');
+                    const table1Title = document.createElement('h4');
+                    table1Title.textContent = 'First File';
+                    const table1 = document.createElement('table');
+                    table1.id = `table1-${sheetName.replace(/\s+/g, '-')}`;
+                    table1Container.appendChild(table1Title);
+                    table1Container.appendChild(table1);
+
+                    // Second file table
+                    const table2Container = document.createElement('div');
+                    table2Container.classList.add('table-container');
+                    const table2Title = document.createElement('h4');
+                    table2Title.textContent = 'Second File';
+                    const table2 = document.createElement('table');
+                    table2.id = `table2-${sheetName.replace(/\s+/g, '-')}`;
+                    table2Container.appendChild(table2Title);
+                    table2Container.appendChild(table2);
+
+                    sideBySide.appendChild(table1Container);
+                    sideBySide.appendChild(table2Container);
+                    section.appendChild(sideBySide);
+                    comparisonsDiv.appendChild(section);
+
+                    // Render tables
+                    renderTable(table1.id, sheetData1, diff, maxRows, maxCols, true);
+                    renderTable(table2.id, sheetData2, diff, maxRows, maxCols, false);
+                });
+
+                renderDiffSummary(sheetDiffs);
             } catch (error) {
                 errorDiv.textContent = 'Error processing files: ' + error.message;
+                comparisonsDiv.innerHTML = '';
+                document.getElementById('diffSummary').innerHTML = '';
             }
         }
 
