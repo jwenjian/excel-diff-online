@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel File Diff Viewer</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f4f4f4;
+        }
+        h1, h2, h3 {
+            text-align: center;
+            color: #333;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .file-input {
+            margin: 10px 0;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background-color: #fff;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+        .diff-added {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .diff-removed {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        .diff-changed {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+        .side-by-side {
+            display: flex;
+            gap: 20px;
+        }
+        .table-container {
+            flex: 1;
+            overflow-x: auto;
+        }
+        .error {
+            color: red;
+            text-align: center;
+            margin: 10px 0;
+        }
+        .diff-list {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #fff;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .diff-list ul {
+            list-style: none;
+            padding: 0;
+        }
+        .diff-list li {
+            margin: 5px 0;
+            padding: 5px;
+        }
+        .row-col-header {
+            background-color: #e6e6e6;
+            font-weight: bold;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Excel File Diff Viewer</h1>
+        <div class="file-input">
+            <label for="file1">Upload First Excel File:</label>
+            <input type="file" id="file1" accept=".xlsx, .xls">
+        </div>
+        <div class="file-input">
+            <label for="file2">Upload Second Excel File:</label>
+            <input type="file" id="file2" accept=".xlsx, .xls">
+        </div>
+        <div id="error" class="error"></div>
+        <div class="side-by-side">
+            <div class="table-container">
+                <h2>First File</h2>
+                <table id="table1"></table>
+            </div>
+            <div class="table-container">
+                <h2>Second File</h2>
+                <table id="table2"></table>
+            </div>
+        </div>
+        <div class="diff-list">
+            <h3>Differences Summary</h3>
+            <div id="diffSummary"></div>
+        </div>
+    </div>
+
+    <script>
+        async function readExcelFile(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheet = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[firstSheet];
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                    resolve(jsonData);
+                };
+                reader.onerror = reject;
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        function compareArrays(arr1, arr2) {
+            const maxRows = Math.max(arr1.length, arr2.length);
+            const maxCols = Math.max(
+                Math.max(...arr1.map(row => row.length)),
+                Math.max(...arr2.map(row => row.length))
+            );
+            const diff = { added: [], removed: [], changed: [], unchanged: [] };
+
+            for (let i = 0; i < maxRows; i++) {
+                for (let j = 0; j < maxCols; j++) {
+                    const val1 = arr1[i] && arr1[i][j] !== undefined ? arr1[i][j] : '';
+                    const val2 = arr2[i] && arr2[i][j] !== undefined ? arr2[i][j] : '';
+                    if (val1 === '' && val2 !== '') {
+                        diff.added.push([i, j, val2]);
+                    } else if (val1 !== '' && val2 === '') {
+                        diff.removed.push([i, j, val1]);
+                    } else if (val1 !== val2 && val1 !== '' && val2 !== '') {
+                        diff.changed.push([i, j, val1, val2]);
+                    } else if (val1 === val2 && val1 !== '') {
+                        diff.unchanged.push([i, j, val1]);
+                    }
+                }
+            }
+            return { diff, maxRows, maxCols };
+        }
+
+        function colNumberToLetter(n) {
+            let letter = '';
+            while (n >= 0) {
+                letter = String.fromCharCode((n % 26) + 65) + letter;
+                n = Math.floor(n / 26) - 1;
+            }
+            return letter;
+        }
+
+        function renderTable(tableId, data, diff, maxRows, maxCols, isFirstTable) {
+            const table = document.getElementById(tableId);
+            table.innerHTML = '';
+            
+            // Add header row with column numbers (as letters)
+            const headerRow = document.createElement('tr');
+            const emptyCell = document.createElement('th');
+            emptyCell.classList.add('row-col-header');
+            headerRow.appendChild(emptyCell); // Top-left corner
+            for (let j = 0; j < maxCols; j++) {
+                const th = document.createElement('th');
+                th.textContent = colNumberToLetter(j);
+                th.classList.add('row-col-header');
+                headerRow.appendChild(th);
+            }
+            table.appendChild(headerRow);
+
+            // Add data rows with row numbers
+            for (let i = 0; i < maxRows; i++) {
+                const row = document.createElement('tr');
+                // Add row number cell
+                const rowNumCell = document.createElement('td');
+                rowNumCell.textContent = i + 1;
+                rowNumCell.classList.add('row-col-header');
+                row.appendChild(rowNumCell);
+
+                for (let j = 0; j < maxCols; j++) {
+                    const cell = document.createElement(i === 0 && !isFirstTable ? 'th' : 'td');
+                    const val = data[i] && data[i][j] !== undefined ? data[i][j] : '';
+                    cell.textContent = val;
+
+                    if (isFirstTable) {
+                        const removed = diff.removed.find(d => d[0] === i && d[1] === j);
+                        const changed = diff.changed.find(d => d[0] === i && d[1] === j);
+                        if (removed) cell.classList.add('diff-removed');
+                        if (changed) cell.classList.add('diff-changed');
+                    } else {
+                        const added = diff.added.find(d => d[0] === i && d[1] === j);
+                        const changed = diff.changed.find(d => d[0] === i && d[1] === j);
+                        if (added) cell.classList.add('diff-added');
+                        if (changed) cell.classList.add('diff-changed');
+                    }
+                    row.appendChild(cell);
+                }
+                table.appendChild(row);
+            }
+        }
+
+        function renderDiffSummary(diff) {
+            const summaryDiv = document.getElementById('diffSummary');
+            summaryDiv.innerHTML = '';
+            const ul = document.createElement('ul');
+
+            if (diff.added.length === 0 && diff.removed.length === 0 && diff.changed.length === 0) {
+                const li = document.createElement('li');
+                li.textContent = 'No differences found.';
+                ul.appendChild(li);
+                summaryDiv.appendChild(ul);
+                return;
+            }
+
+            diff.added.forEach(([row, col, val]) => {
+                const li = document.createElement('li');
+                li.classList.add('diff-added');
+                li.textContent = `Added at ${colNumberToLetter(col)}${row + 1}: ${val}`;
+                ul.appendChild(li);
+            });
+
+            diff.removed.forEach(([row, col, val]) => {
+                const li = document.createElement('li');
+                li.classList.add('diff-removed');
+                li.textContent = `Removed at ${colNumberToLetter(col)}${row + 1}: ${val}`;
+                ul.appendChild(li);
+            });
+
+            diff.changed.forEach(([row, col, val1, val2]) => {
+                const li = document.createElement('li');
+                li.classList.add('diff-changed');
+                li.textContent = `Changed at ${colNumberToLetter(col)}${row + 1}: from "${val1}" to "${val2}"`;
+                ul.appendChild(li);
+            });
+
+            summaryDiv.appendChild(ul);
+        }
+
+        async function handleFileUpload() {
+            const file1 = document.getElementById('file1').files[0];
+            const file2 = document.getElementById('file2').files[0];
+            const errorDiv = document.getElementById('error');
+
+            if (!file1 || !file2) {
+                errorDiv.textContent = 'Please upload both Excel files.';
+                return;
+            }
+
+            try {
+                errorDiv.textContent = '';
+                const [data1, data2] = await Promise.all([
+                    readExcelFile(file1),
+                    readExcelFile(file2)
+                ]);
+
+                const { diff, maxRows, maxCols } = compareArrays(data1, data2);
+                renderTable('table1', data1, diff, maxRows, maxCols, true);
+                renderTable('table2', data2, diff, maxRows, maxCols, false);
+                renderDiffSummary(diff);
+            } catch (error) {
+                errorDiv.textContent = 'Error processing files: ' + error.message;
+            }
+        }
+
+        document.getElementById('file1').addEventListener('change', handleFileUpload);
+        document.getElementById('file2').addEventListener('change', handleFileUpload);
+    </script>
+</body>
+</html>
