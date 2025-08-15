@@ -1,112 +1,696 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" itemscope itemtype="https://schema.org/WebApplication">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Excel File Diff Viewer</title>
+    
+    <!-- Primary Meta Tags -->
+    <title>Excel File Diff Viewer - Compare Excel Files Online | Free Excel Comparison Tool</title>
+    <meta name="title" content="Excel File Diff Viewer - Compare Excel Files Online | Free Excel Comparison Tool">
+    <meta name="description" content="Free online Excel file comparison tool. Compare two Excel files side-by-side, highlight differences, and identify changes in spreadsheet data. No registration required.">
+    <meta name="keywords" content="excel diff, excel compare, spreadsheet comparison, excel file difference, compare excel files, excel viewer, data comparison, xlsx diff, excel merge">
+    <meta name="author" content="Excel Diff Tools">
+    <meta name="robots" content="index, follow">
+    <meta name="language" content="English">
+    
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://exceldiff.tools/">
+    <meta property="og:title" content="Excel File Diff Viewer - Compare Excel Files Online">
+    <meta property="og:description" content="Free online Excel file comparison tool. Compare two Excel files side-by-side, highlight differences, and identify changes in spreadsheet data.">
+    <meta property="og:image" content="https://exceldiff.tools/images/excel-diff-preview.png">
+    <meta property="og:site_name" content="Excel Diff Tools">
+    
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:url" content="https://exceldiff.tools/">
+    <meta property="twitter:title" content="Excel File Diff Viewer - Compare Excel Files Online">
+    <meta property="twitter:description" content="Free online Excel file comparison tool. Compare two Excel files side-by-side and highlight differences.">
+    <meta property="twitter:image" content="https://exceldiff.tools/images/excel-diff-preview.png">
+    
+    <!-- Schema.org Structured Data -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "Excel File Diff Viewer",
+      "description": "Free online tool to compare Excel files and highlight differences between spreadsheets",
+      "url": "https://exceldiff.tools/",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Web Browser",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "featureList": [
+        "Compare Excel files side-by-side",
+        "Highlight cell differences",
+        "Show added, removed, and changed data",
+        "Support for multiple sheets",
+        "No registration required"
+      ],
+      "softwareRequirements": "Modern web browser with JavaScript enabled"
+    }
+    </script>
+    
+    <!-- Canonical URL -->
+    <link rel="canonical" href="https://exceldiff.tools/">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+    
+    <!-- Preload critical resources -->
+    <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" as="script">
+    
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 20px;
-            background-color: #f4f4f4;
+        /* Reset and base styles */
+        * {
+            box-sizing: border-box;
         }
-        h1, h2, h3 {
-            text-align: center;
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f8f9fa;
+            line-height: 1.6;
             color: #333;
         }
+        
+        /* Skip link for accessibility */
+        .skip-link {
+            position: absolute;
+            top: -40px;
+            left: 6px;
+            background: #000;
+            color: #fff;
+            padding: 8px;
+            text-decoration: none;
+            z-index: 1000;
+        }
+        
+        .skip-link:focus {
+            top: 6px;
+        }
+        
+        /* Visually hidden content for screen readers */
+        .visually-hidden {
+            position: absolute !important;
+            width: 1px !important;
+            height: 1px !important;
+            padding: 0 !important;
+            margin: -1px !important;
+            overflow: hidden !important;
+            clip: rect(0, 0, 0, 0) !important;
+            white-space: nowrap !important;
+            border: 0 !important;
+        }
+        
+        /* Header styles */
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem 0;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        header h1 {
+            margin: 0 0 0.5rem 0;
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+        
+        .tagline {
+            font-size: 1.2rem;
+            margin: 0;
+            opacity: 0.9;
+        }
+        
+        h1, h2, h3, h4 {
+            color: #333;
+            margin-bottom: 1rem;
+        }
+        
+        h2 {
+            font-size: 1.8rem;
+        }
+        
+        h3 {
+            font-size: 1.5rem;
+            text-align: center;
+        }
+        
+        h4 {
+            font-size: 1.2rem;
+        }
+        
         .container {
             max-width: 1200px;
             margin: 0 auto;
+            padding: 0 20px;
         }
+        
+        /* Main content sections */
+        main {
+            min-height: 60vh;
+        }
+        
+        .upload-section {
+            background: white;
+            padding: 2rem;
+            margin: 2rem 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
         .file-input {
-            margin: 10px 0;
+            margin: 1.5rem 0;
         }
+        
+        .file-input label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: #495057;
+        }
+        
+        .file-input input[type="file"] {
+            display: block;
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px dashed #dee2e6;
+            border-radius: 4px;
+            background-color: #f8f9fa;
+            cursor: pointer;
+            transition: border-color 0.3s ease;
+        }
+        
+        .file-input input[type="file"]:hover {
+            border-color: #667eea;
+        }
+        
+        .file-input input[type="file"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .help-text {
+            display: block;
+            margin-top: 0.25rem;
+            color: #6c757d;
+            font-size: 0.875rem;
+        }
+        
         table {
             width: 100%;
             border-collapse: collapse;
             margin-top: 20px;
             background-color: #fff;
             box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            border-radius: 4px;
+            overflow: hidden;
         }
+        
         th, td {
             border: 1px solid #ddd;
             padding: 8px;
             text-align: left;
         }
+        
         th {
             background-color: #f2f2f2;
             font-weight: bold;
         }
+        
         .diff-added {
             background-color: #d4edda;
             color: #155724;
         }
+        
         .diff-removed {
             background-color: #f8d7da;
             color: #721c24;
         }
+        
         .diff-changed {
             background-color: #fff3cd;
             color: #856404;
         }
+        
         .side-by-side {
             display: flex;
             gap: 20px;
             margin-bottom: 30px;
         }
+        
         .table-container {
             flex: 1;
             overflow-x: auto;
         }
+        
         .error {
-            color: red;
+            color: #dc3545;
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            padding: 1rem;
+            border-radius: 4px;
+            margin: 1rem 0;
             text-align: center;
-            margin: 10px 0;
         }
+        
         .diff-list {
-            margin-top: 30px;
-            padding: 20px;
             background-color: #fff;
-            border-radius: 5px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            padding: 2rem;
+            margin: 2rem 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
         }
-        .diff-list ul {
-            list-style: none;
-            padding: 0;
+        
+        .diff-list ul, .diff-list ol {
+            padding-left: 1.5rem;
         }
+        
         .diff-list li {
-            margin: 5px 0;
-            padding: 5px;
+            margin: 0.5rem 0;
+            padding: 0.25rem;
         }
+        
         .row-col-header {
             background-color: #e6e6e6;
             font-weight: bold;
             text-align: center;
         }
+        
         .sheet-section {
             margin-bottom: 40px;
+        }
+        
+        /* FAQ Section Styles */
+        .faq-section {
+            background-color: #fff;
+            padding: 3rem 2rem;
+            margin: 3rem 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .faq-container h2 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 2rem;
+        }
+        
+        .faq-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 2rem;
+        }
+        
+        .faq-item {
+            background-color: #f8f9fa;
+            padding: 1.5rem;
+            border-radius: 6px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .faq-item h3 {
+            color: #333;
+            margin-bottom: 1rem;
+            font-size: 1.1rem;
+            text-align: left;
+        }
+        
+        .faq-item p {
+            color: #555;
+            line-height: 1.6;
+            margin: 0;
+        }
+        
+        /* Legal Sections Styles */
+        .legal-section {
+            background-color: #fff;
+            padding: 3rem 2rem;
+            margin: 2rem 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .legal-container h2 {
+            color: #333;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .legal-container h3 {
+            color: #495057;
+            margin-top: 2rem;
+            margin-bottom: 1rem;
+            text-align: left;
+        }
+        
+        .legal-container p {
+            color: #555;
+            line-height: 1.7;
+            margin-bottom: 1rem;
+        }
+        
+        .legal-container ul {
+            color: #555;
+            line-height: 1.7;
+            margin-left: 1.5rem;
+        }
+        
+        .legal-container li {
+            margin-bottom: 0.5rem;
+        }
+        
+        .legal-container em {
+            color: #6c757d;
+            font-style: italic;
+        }
+        
+        .legal-container strong {
+            color: #dc3545;
+            font-weight: 600;
+        }
+        
+        /* Footer styles */
+        footer {
+            background-color: #343a40;
+            color: white;
+            margin-top: 3rem;
+            padding: 2rem 0 1rem;
+        }
+        
+        .footer-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .footer-section h4 {
+            color: #fff;
+            margin-bottom: 1rem;
+        }
+        
+        .footer-section ul, .footer-section ol {
+            list-style-position: inside;
+            padding: 0;
+        }
+        
+        .footer-section li {
+            margin: 0.5rem 0;
+        }
+        
+        .footer-bottom {
+            text-align: center;
+            padding-top: 1rem;
+            border-top: 1px solid #495057;
+            color: #adb5bd;
+        }
+        
+        .footer-bottom a {
+            color: #fff;
+            text-decoration: none;
+        }
+        
+        .footer-bottom a:hover {
+            text-decoration: underline;
+        }
+        
+        .footer-nav {
+            margin-top: 0.5rem;
+        }
+        
+        .footer-nav a {
+            color: #fff;
+            text-decoration: none;
+            margin: 0 0.5rem;
+        }
+        
+        .footer-nav a:hover {
+            text-decoration: underline;
+        }
+        
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .container {
+                padding: 0 15px;
+            }
+            
+            header h1 {
+                font-size: 2rem;
+            }
+            
+            .tagline {
+                font-size: 1rem;
+            }
+            
+            .side-by-side {
+                flex-direction: column;
+            }
+            
+            .upload-section {
+                padding: 1rem;
+            }
+            
+            .footer-content {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+            
+            .faq-grid {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+            
+            .faq-section, .legal-section {
+                padding: 2rem 1rem;
+            }
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <h1>Excel File Diff Viewer</h1>
-        <div class="file-input">
-            <label for="file1">Upload First Excel File:</label>
-            <input type="file" id="file1" accept=".xlsx, .xls">
+    <!-- Skip to main content for accessibility -->
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    
+    <header role="banner">
+        <div class="container">
+            <h1>Excel File Diff Viewer</h1>
+            <p class="tagline">Compare Excel files online and highlight differences instantly</p>
         </div>
-        <div class="file-input">
-            <label for="file2">Upload Second Excel File:</label>
-            <input type="file" id="file2" accept=".xlsx, .xls">
+    </header>
+
+    <main id="main-content" role="main">
+        <div class="container">
+            <section class="upload-section" aria-labelledby="upload-heading">
+                <h2 id="upload-heading" class="visually-hidden">Upload Excel Files</h2>
+                <div class="file-input">
+                    <label for="file1">Upload First Excel File:</label>
+                    <input type="file" id="file1" accept=".xlsx, .xls" aria-describedby="file1-help">
+                    <small id="file1-help" class="help-text">Supported formats: .xlsx, .xls</small>
+                </div>
+                <div class="file-input">
+                    <label for="file2">Upload Second Excel File:</label>
+                    <input type="file" id="file2" accept=".xlsx, .xls" aria-describedby="file2-help">
+                    <small id="file2-help" class="help-text">Supported formats: .xlsx, .xls</small>
+                </div>
+            </section>
+
+            <section class="results-section" aria-live="polite">
+                <div id="error" class="error" role="alert"></div>
+                <div id="sheetComparisons"></div>
+            </section>
+
+            <section class="summary-section">
+                <div class="diff-list">
+                    <h3>Differences Summary</h3>
+                    <div id="diffSummary"></div>
+                </div>
+            </section>
+
+            <section id="faq" class="faq-section">
+                <div class="faq-container">
+                    <h2>Frequently Asked Questions</h2>
+                    <div class="faq-grid">
+                        <div class="faq-item">
+                            <h3>How do I compare two Excel files?</h3>
+                            <p>Simply upload both Excel files using the file inputs above. The tool will automatically compare them and highlight differences in a side-by-side view with color coding: green for added data, red for removed data, and yellow for changed data.</p>
+                        </div>
+                        
+                        <div class="faq-item">
+                            <h3>Is this Excel diff tool free?</h3>
+                            <p>Yes, this Excel file comparison tool is completely free to use. No registration, payment, or subscription required. All features are available at no cost.</p>
+                        </div>
+                        
+                        <div class="faq-item">
+                            <h3>What Excel file formats are supported?</h3>
+                            <p>The tool supports both .xlsx (Excel 2007+) and .xls (Excel 97-2003) file formats, covering all modern and legacy Excel versions.</p>
+                        </div>
+                        
+                        <div class="faq-item">
+                            <h3>Is my data secure when using this tool?</h3>
+                            <p>Yes, absolutely. All file processing happens locally in your browser using JavaScript. No data is uploaded to our servers, ensuring complete privacy and security of your Excel files.</p>
+                        </div>
+                        
+                        <div class="faq-item">
+                            <h3>Can I compare Excel files with multiple sheets?</h3>
+                            <p>Yes, the tool supports Excel files with multiple worksheets. It will compare all common sheets between the two files and show any differences in sheet structure as well.</p>
+                        </div>
+                        
+                        <div class="faq-item">
+                            <h3>What happens if my files have different sheet names?</h3>
+                            <p>The tool will show you a summary of sheet differences at the top of the results, listing which sheets exist in each file and which are unique to each file.</p>
+                        </div>
+                        
+                        <div class="faq-item">
+                            <h3>Are there any file size limitations?</h3>
+                            <p>Since processing happens in your browser, very large files (100MB+) may cause performance issues. For best results, use files under 50MB.</p>
+                        </div>
+                        
+                        <div class="faq-item">
+                            <h3>Can I use this tool offline?</h3>
+                            <p>After the initial page load, the core functionality works offline since all processing is client-side. However, you need an internet connection to load the page initially.</p>
+                        </div>
+                        
+                        <div class="faq-item">
+                            <h3>What browsers are supported?</h3>
+                            <p>The tool works in all modern browsers including Chrome, Firefox, Safari, and Edge. JavaScript must be enabled for the tool to function.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="privacy" class="legal-section">
+                <div class="legal-container">
+                    <h2>Privacy Policy</h2>
+                    <p><em>Last updated: August 15, 2025</em></p>
+                    
+                    <h3>Information We Collect</h3>
+                    <p>We do not collect, store, or transmit any personal data or Excel file contents. This tool operates entirely within your browser.</p>
+                    
+                    <h3>How Your Data is Processed</h3>
+                    <ul>
+                        <li>All Excel file processing happens locally in your web browser</li>
+                        <li>Files are never uploaded to our servers</li>
+                        <li>No file contents are transmitted over the internet</li>
+                        <li>Your data remains on your device at all times</li>
+                    </ul>
+                    
+                    <h3>Cookies and Tracking</h3>
+                    <p>This website does not use cookies or any tracking technologies. We do not collect analytics data or user behavior information.</p>
+                    
+                    <h3>Third-Party Services</h3>
+                    <p>We use the XLSX.js library from CDN for Excel file processing. This library is loaded from a content delivery network but does not transmit your data.</p>
+                    
+                    <h3>Data Security</h3>
+                    <p>Since no data leaves your device, your Excel files are completely secure. We recommend using the latest version of your browser for optimal security.</p>
+                    
+                    <h3>Contact Information</h3>
+                    <p>If you have questions about this Privacy Policy, please contact us through our website.</p>
+                </div>
+            </section>
+
+            <section id="terms" class="legal-section">
+                <div class="legal-container">
+                    <h2>Terms of Service</h2>
+                    <p><em>Last updated: August 15, 2025</em></p>
+                    
+                    <h3>Acceptance of Terms</h3>
+                    <p>By using this Excel Diff Viewer tool, you agree to be bound by these Terms of Service.</p>
+                    
+                    <h3>Description of Service</h3>
+                    <p>Excel Diff Viewer is a free, web-based tool that allows users to compare Excel files and identify differences between them. The service is provided "as is" without any warranties.</p>
+                    
+                    <h3>Use License</h3>
+                    <p>You are granted a non-exclusive, non-transferable license to use this tool for personal and commercial purposes. You may not:</p>
+                    <ul>
+                        <li>Reverse engineer or attempt to extract the source code</li>
+                        <li>Use the tool for illegal or unauthorized purposes</li>
+                        <li>Attempt to overwhelm the service with excessive requests</li>
+                    </ul>
+                    
+                    <h3>Disclaimer of Warranties</h3>
+                    <p><strong>THIS TOOL IS PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND.</strong> We make no warranties, expressed or implied, including but not limited to:</p>
+                    <ul>
+                        <li>Accuracy of comparison results</li>
+                        <li>Fitness for a particular purpose</li>
+                        <li>Uninterrupted or error-free operation</li>
+                        <li>Compatibility with all Excel file formats</li>
+                    </ul>
+                    
+                    <h3>Limitation of Liability</h3>
+                    <p>In no event shall Excel Diff Tools be liable for any damages, including but not limited to direct, indirect, incidental, punitive, or consequential damages arising from the use of this tool.</p>
+                    
+                    <h3>User Responsibilities</h3>
+                    <p>You are responsible for:</p>
+                    <ul>
+                        <li>Ensuring you have rights to compare the Excel files you upload</li>
+                        <li>Backing up important data before using comparison tools</li>
+                        <li>Verifying comparison results for accuracy</li>
+                        <li>Using the tool in compliance with applicable laws</li>
+                    </ul>
+                    
+                    <h3>Free Service</h3>
+                    <p>This tool is provided free of charge. We reserve the right to modify, suspend, or discontinue the service at any time without notice.</p>
+                    
+                    <h3>Governing Law</h3>
+                    <p>These terms shall be governed by and construed in accordance with applicable laws. Any disputes shall be resolved through binding arbitration.</p>
+                    
+                    <h3>Changes to Terms</h3>
+                    <p>We reserve the right to modify these terms at any time. Continued use of the tool constitutes acceptance of modified terms.</p>
+                </div>
+            </section>
         </div>
-        <div id="error" class="error"></div>
-        <div id="sheetComparisons"></div>
-        <div class="diff-list">
-            <h3>Differences Summary</h3>
-            <div id="diffSummary"></div>
+    </main>
+
+    <footer role="contentinfo">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h4>About Excel Diff Viewer</h4>
+                    <p>A free, secure online tool to compare Excel spreadsheets and identify differences between files. No data is sent to servers - all processing happens in your browser.</p>
+                </div>
+                <div class="footer-section">
+                    <h4>Features</h4>
+                    <ul>
+                        <li>Side-by-side Excel file comparison</li>
+                        <li>Highlight added, removed, and changed cells</li>
+                        <li>Support for multiple sheets</li>
+                        <li>Detailed differences summary</li>
+                        <li>100% client-side processing</li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>How to Use</h4>
+                    <ol>
+                        <li>Upload your first Excel file</li>
+                        <li>Upload your second Excel file</li>
+                        <li>View the side-by-side comparison</li>
+                        <li>Review the differences summary</li>
+                    </ol>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2025 Excel Diff Tools. All rights reserved.</p>
+                <nav class="footer-nav">
+                    <a href="#privacy">Privacy Policy</a> | 
+                    <a href="#terms">Terms of Service</a> | 
+                    <a href="#faq">FAQ</a> | 
+                    <a href="#main-content">Back to Top</a>
+                </nav>
+            </div>
         </div>
-    </div>
+    </footer>
 
     <script>
         async function readExcelFile(file) {
@@ -375,6 +959,103 @@
 
         document.getElementById('file1').addEventListener('change', handleFileUpload);
         document.getElementById('file2').addEventListener('change', handleFileUpload);
+    </script>
+    
+    <!-- FAQ Schema for better SEO -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How do I compare two Excel files?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Simply upload both Excel files using the file inputs above. The tool will automatically compare them and highlight differences in a side-by-side view."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is this Excel diff tool free?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, this Excel file comparison tool is completely free to use. No registration or payment required."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What Excel file formats are supported?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The tool supports both .xlsx and .xls file formats, covering all modern Excel versions."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is my data secure when using this tool?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, all file processing happens locally in your browser. No data is uploaded to our servers, ensuring complete privacy and security."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I compare Excel files with multiple sheets?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, the tool supports Excel files with multiple worksheets and will compare all common sheets between the two files."
+          }
+        }
+      ]
+    }
+    </script>
+    
+    <!-- Breadcrumb Schema -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://exceldiff.tools/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Excel File Diff Viewer",
+          "item": "https://exceldiff.tools/diff-viewer"
+        }
+      ]
+    }
+    </script>
+    
+    <!-- Google Analytics placeholder - replace with your tracking ID -->
+    <!-- 
+    <script async src="https://www.googletagmanager.com/gtag/js?id=GA_TRACKING_ID"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'GA_TRACKING_ID');
+    </script>
+    -->
+    
+    <!-- Service Worker for PWA (optional) -->
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function() {
+          navigator.serviceWorker.register('/sw.js')
+            .then(function(registration) {
+              console.log('ServiceWorker registration successful');
+            }, function(err) {
+              console.log('ServiceWorker registration failed');
+            });
+        });
+      }
     </script>
 </body>
 </html>
